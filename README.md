@@ -60,6 +60,7 @@ Source: `results_seeds.csv` and `results_all_models_5seeds.csv`, which agree for
 
 - **Random forest is the strongest model.** On seed 42 it reaches 96.9% accuracy, 97.5% precision and 96.3% recall with the fewest false positives (28) and false negatives (42). The decision tree is the weakest at 93.6%.
 - **Hardening removes most evasions at little cost.** The random forest was evaded on 1 to 4 phishing URLs per seed when one dot was removed, and on 0 to 1 after hardening, with accuracy unchanged or slightly higher. Logistic regression and the neural network were far easier to evade (12 evasions at one dot, and 29 and 45 at three dots) and hardening brought those to 0. For logistic regression it cost about 0.7 points of accuracy.
+- **Hardening trades one kind of error for another.** For the seed-42 random forest, phishing recall rose from 0.96 to 0.97 while legitimate recall fell from 0.98 to 0.97: slightly more phishing is caught, and slightly more safe sites are wrongly flagged.
 - **The evasion counts are small.** Out of roughly 1,100 phishing test URLs, the counts range from 0 to 4 for the random forest, so they should be read as a consistent trend, not as precise rates.
 
 ## File map
@@ -74,9 +75,9 @@ Source: `results_seeds.csv` and `results_all_models_5seeds.csv`, which agree for
 | `dataset_phishing.csv` | Kaggle dataset, 11,430 URLs, 87 features | 2 |
 | `s2_train_lr_production.py` | Logistic regression with `StandardScaler` on the Kaggle data, saves `model_real.pkl` | 2 |
 | `s3_compare_lr_rf_mlp.py` | Compares logistic regression, random forest and MLP, saves `model_rf.pkl` and `confusion_matrices.png` | 3 |
-| `s4_attack_hardening_v2.py` | Split first, twins from training phishing rows only, attack on test phishing rows | 4 |
+| `s4_attack_hardening_v2.py` | Split first, twins from training phishing rows only, attack on test phishing rows, saves `model_rf_hardened.pkl` | 4 |
 | `s4_attack_hardening_5seed.py` | The same experiment over five seeds, removing 1 to 3 dots | 4 |
-| `model_rf.pkl`, `model_rf_hardened.pkl` | Original and hardened random forest | 3 and 4 |
+| `model_rf.pkl`, `model_rf_hardened.pkl` | Original random forest (saved by `s3_compare_lr_rf_mlp.py`) and hardened random forest (saved by `s4_attack_hardening_v2.py`, leak-free, regenerated 20 Nov 2026) | 3 and 4 |
 | `s5_master_experiment_v1_3models_superseded.py` | First master run (3 models), writes `results_seeds.csv` and `confusion_matrices_master.png` | 5 |
 | `s5_master_experiment_v2_FINAL_5models.py` | Final master run (5 models), writes `results_all_models_5seeds.csv` and `results_all_models_seed42.csv` | 5 |
 | `s5_plot_model_comparison.py` | Reads `results_all_models_5seeds.csv` and draws `model_comparison.png`: mean accuracy, false positives, false negatives and total 3-dot evasions, original against hardened, for all 5 models | 5 |
@@ -118,6 +119,7 @@ Kaggle Web Page Phishing Detection Dataset: 11,430 URLs with 87 pre-extracted fe
 - **The attack is narrow.** It removes dots in feature space and does not rewrite real URLs. Other features, and combinations of them, are untested.
 - **The evasion counts are small** (0 to 4 per seed), and everything uses one dataset of 11,430 URLs.
 - **Hardening has a cost for some models.** Logistic regression loses about 0.7 points of accuracy and the decision tree about 0.9.
+- **Hardening changes the class balance.** The adversarial copies double the training phishing rows, so the hardened model trains on about 67% phishing. Accuracy was unchanged, but phishing recall rose (0.96 to 0.97) while legitimate recall fell (0.98 to 0.97).
 - **`model_real.pkl` does not include its scaler**, so it cannot score new data on its own. A saved pipeline (scaler plus model) would fix this.
 - **The Docker image runs the prototype only**, not the hardened random forest.
 
