@@ -27,6 +27,8 @@ print(f"Train rows after adding twins: {len(x_train_aug)}")
 rf_hardened = RandomForestClassifier(n_estimators=100, random_state=42)
 rf_hardened.fit(x_train_aug, y_train_aug)
 print("Hardened model trained")
+joblib.dump(rf_hardened, 'model_rf_hardened.pkl')
+print("Hardened model saved as model_rf_hardened.pkl")
 
 
 # fourth step attacking the test phishing rows on both models
