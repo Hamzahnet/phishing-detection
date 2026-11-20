@@ -23,7 +23,7 @@ X_modified['https_token'] = 1   #MAKES A COPY OF THE DATA NEVER CHANGE THE ORIGI
 
 new_predictions = model.predict(X_modified)
 evaded = (original_prediction ==1) & (new_predictions == 0)
-print(f"Number of phishing URLs that evaded detection: {evaded.sum()}")
+print(f"Number of phishing URLs that evaded detection (HTTPS): {evaded.sum()}")
 #this line checks the original predition that was phishing and the new predcition against the changes  to see the difference
 '''line 1-27 focuses on https modification from attackers
 out of all datasets 1 managed to evade detection implying
@@ -83,7 +83,8 @@ adversarial_y = pd.Series([1] * len(adversarial_x))
 '''the retraining helps the model understand lower subdomains 
 can still  be phishing teachign the model to recognise low subdomains count
 now i will combine the original data with adverarial examples to create a mix
-and allow the originall data and the augmented data to be processed in theory making my rF model smarter'''
+and allow the original data and the augmented data to be processed making my rF model see the changes from the trick'''
+
 X_augnemted = pd.concat([x_full, adversarial_x], ignore_index=True)
 y_augmented = pd.concat([y_full, adversarial_y], ignore_index=True)
 print(f"Original dataset size: {len(x_full)}")
@@ -91,6 +92,7 @@ print(f"Augmented dataset size: {len(X_augnemted)}")
 '''the above is me adding to the  dataset that goes through the model
 now i will retrain the random forest model and create a hardened copy of it to see the difference
 adversarial training makes on a model'''
+
 #split thee augmented dataset
 X_train_aug, X_test_aug, y_train_aug, y_test_aug = train_test_split(X_augnemted, y_augmented, test_size=0.2, random_state=42)
 

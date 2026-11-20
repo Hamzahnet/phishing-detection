@@ -35,6 +35,10 @@ rf = RandomForestClassifier(n_estimators=100, random_state=42)
 rf.fit(X_train, y_train)
 rf_pred = rf.predict(X_test)
 
+import joblib
+joblib.dump(rf, 'model_rf.pkl')
+print("Random Forest model saved as model_rf.pkl")
+
 # Results
 print("=== Logistic Regression ===")
 print(f"Accuracy: {accuracy_score(y_test, lr_pred):.2f}")
@@ -43,12 +47,6 @@ print(classification_report(y_test, lr_pred, target_names=['legitimate', 'phishi
 print("=== Random Forest ===")
 print(f"Accuracy: {accuracy_score(y_test, rf_pred):.2f}")
 print(classification_report(y_test, rf_pred, target_names=['legitimate', 'phishing']))
-
-
-
-
-
-
 
 
 # Neural Network
@@ -62,12 +60,7 @@ print(classification_report(y_test, nn_pred, target_names=['legitimate', 'phishi
 '''the mlp classsifier is a built in multi layer perceptron that handles the
  back propigation and forward pass and weight ajustments
  the hidden layer is enitiating the layers of the neural network 64 being the first layer the second is 32
- and the output layer is one, it goes through a activation ReLU by default'''
-
-
-
-
-
+ and the output layer is one, it goes through a activation logistic sigmoid for a binary output'''
 
 
 

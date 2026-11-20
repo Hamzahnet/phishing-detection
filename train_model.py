@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+import joblib
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report
@@ -14,7 +15,6 @@ def extract_features(url):
     numdig = sum(1 for c in url if c.isdigit())
     hyphen = url.count('-')
     return [length, dot, httpcheck, special, numdig, hyphen]
-
 #load dataset
 df = pd.read_csv('urls.csv')
 
@@ -42,3 +42,6 @@ probability = model.predict_proba(features)
 print(f"\nTest URL: {test_url}")
 print(f"Prediction: {'Phishing' if prediction[0] == 1 else 'Legitimate'}")
 print(f"Confidence: {max(probability[0]):.2%}")
+
+joblib.dump(model, 'model.pkl')
+print("Model saved as model.pkl")
