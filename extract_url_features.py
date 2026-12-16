@@ -7,6 +7,52 @@ def nb_com_feature(u):
         u = u[:i] + u[i + 4:]
     return u.count("com")
 
+HINTS = ["wp", "login", "includes", "admin", "content", "site", "images",
+         "js", "alibaba", "css", "myaccount", "dropbox", "themes",
+         "plugins", "signin", "view"]
+
+
+
+
+SEP = r"[-./?=@&%:_]"
+
+
+def split_words(text):
+    return [w for w in re.split(SEP, text.lower()) if w]
+
+
+def host_without_suffix(host):
+    m = re.search(r"\.(?:com|co|org|net|ac|gov|edu)\.[a-z]{2}$", host)
+    if m:
+        return host[:m.start()]
+    return host.rsplit(".", 1)[0] if "." in host else host
+
+
+
+SEP = r"[-./?=@&%:_]"
+
+
+def split_words(text):
+    return [w for w in re.split(SEP, text.lower()) if w]
+
+
+def host_without_suffix(host):
+    m = re.search(r"\.(?:com|co|org|net|ac|gov|edu)\.[a-z]{2}$", host)
+    if m:
+        return host[:m.start()]
+    return host.rsplit(".", 1)[0] if "." in host else host
+
+
+def word_lengths(words):
+    return [len(w) for w in words]
+
+
+def stats(lengths):
+    if not lengths:
+        return 0, 0, 0, 0
+    return len(lengths), min(lengths), max(lengths), sum(lengths) / len(lengths)
+
+
 def extract_features(url):
     host = urlparse(url).hostname or ""   # the domain part, e.g. www.bbc.co.uk
     path = urlparse(url).path
@@ -15,6 +61,14 @@ def extract_features(url):
         has_port = 1 if urlparse(url).port else 0
     except ValueError:
         has_port = 0
+
+    p = urlparse(url)
+    path_words = split_words(p.path + ("?" + p.query if p.query else ""))
+    host_words = split_words(host_without_suffix(host))
+    raw = word_lengths(host_words + path_words)
+    hw = word_lengths(host_words)
+    pw = word_lengths(path_words)
+
 
     return {
         "length_url": len(url),
@@ -51,6 +105,17 @@ def extract_features(url):
         "prefix_suffix": 1 if re.search(r"https?://[^\-]+-[^\-]+/", url) else 0,
         "nb_subdomains": 1 if url.count(".") == 1 else (2 if url.count(".") == 2 else 3),
         "path_extension": 1 if re.search(r"\.(txt|exe|js)$", path.lower()) else 0,
+        "length_words_raw": stats(raw)[0],
+        "shortest_words_raw": stats(raw)[1],
+        "longest_words_raw": stats(raw)[2],
+        "avg_words_raw": stats(raw)[3],
+        "shortest_word_host": stats(hw)[1],
+        "longest_word_host": stats(hw)[2],
+        "avg_word_host": stats(hw)[3],
+        "shortest_word_path": stats(pw)[1],
+        "longest_word_path": stats(pw)[2],
+        "avg_word_path": stats(pw)[3],
+        "phish_hints": sum(url.lower().count(h) for h in HINTS),
     }
 
 
