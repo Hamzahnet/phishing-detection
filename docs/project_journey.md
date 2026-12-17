@@ -123,4 +123,23 @@ Key dates: Final Progress Review (oral) w/c 22 February 2027; Final Report and a
 
 ## Log (new entries from here, newest first)
 
-Template for each entry:
+## 2026-12-17: Attacking real URLs and hardening against them
+**Question:** Does the URL-only model still hold up when the attack edits the real URL text instead of just changing the dot count in the feature table, and does hardening still help?
+
+**What I did:** I re-ran the five models over five splits on my 43 URL-only features (s8). Then I wrote attacks that change the actual URL and recompute every feature with my own extractor: merge the first two host labels, turn the first host dot into a hyphen, and remove dots from the path (s9 to s11). I hardened the Random Forest by adding attacked copies of training phishing URLs only (first merge only, then merge and hyphen) and tested on test URLs only. The path-dots attack was never used in training, so it shows whether hardening carries over to a new trick.
+
+**Result:** Random Forest was still the best model on the URL-only features (accuracy 0.897, against 0.842 to 0.893 for the others). Mean over five splits:
+
+| Model | Accuracy | False alarms | merge evaded | hyphen evaded | path dots evaded (held out) |
+|---|---|---|---|---|---|
+| Original | 0.898 | 114 | 4.8% | 5.5% | 9.6% |
+| Hardened (merge) | 0.895 | 135 | 0.8% | 3.5% | 7.0% |
+| Hardened (merge + hyphen) | 0.888 | 161 | 0.7% | 0.8% | 5.3% |
+
+**What I learned / decided:**
+- Attacking only the dot count in the feature table made the model look stronger than it is. On the real URL the same model lost roughly three to four times as many phishing sites, because removing a real dot also changes other features it reads (word lengths, hostname length, the subdomain bucket).
+- Hardening mostly teaches the specific trick it trained on. Merge-only hardening cut merge evasions from 4.8% to 0.8%, but the unseen path-dots attack only fell from 9.6% to 7.0%. Training on two attacks cut it to 5.3%, so variety in the training attacks matters.
+- It costs something. Mixed hardening lost about 1 point of accuracy and added about 47 false alarms per split, in return for catching about 24 more phishing sites. For a browser extension, false alarms are what annoy users, so I need to decide whether that trade is acceptable before deployment.
+- Limits: one dataset, Random Forest only, and three attacks that all target dot-related features.
+
+**Next:** Phase C, a bigger dataset. Re-run the same experiment on it, and add attacks that target other features (length, digits, keywords).

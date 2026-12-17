@@ -1,0 +1,104 @@
+# Experiment log
+
+Results record for the URL-only phishing detector. Every number here comes from a script in this repo; the script name is given next to each result so it can be re-run.
+
+Dataset: `dataset_phishing.csv` (11,430 URLs, 50/50 legitimate/phishing). Train/test split 80/20. Random Forest uses `n_estimators=100, random_state=42` in every experiment; the "seed" only changes the train/test split.
+
+---
+
+## Phase A: URL feature extractor (15 to 16 Dec 2026)
+
+Script: `extract_url_features.py`, checked with `check_features.py`.
+
+- 43 features computed from the URL text alone.
+- Each feature was compared with the dataset's own column. Match rate: 97.6% to 100% per feature.
+- Known mismatches: 6 dataset URLs are stored truncated (`length_url`, `ratio_digits_url`, `punycode` 99.9%); `nb_com` 98.0%.
+
+Accuracy by feature set (Random Forest, split seed 42):
+
+| Features | Accuracy | Script |
+|---|---|---|
+| All 87 dataset features | 96.9% | earlier stages |
+| All 55 URL-text columns (ceiling for URL-only) | 91.47% | `s6_url_only_retrain.py` |
+| First 32 of my features | 86.61% | `s6_url_only_retrain.py` |
+| My 43 features (dataset values) | 90.07% | `s6_url_only_retrain.py` |
+| My 43 features (computed by my extractor) | 89.94% | `s7_train_on_own_features.py` |
+
+---
+
+## Phase B step 1: five models, five splits, URL-only features (17 Dec 2026)
+
+Script: `s8_url_only_5models.py`. Output: `results_url_only_5seeds.csv`. Splits: seeds 1, 7, 42, 99, 123.
+
+Attack in this step: subtract dots from the `nb_dots` feature value only (feature-space attack). Hardening: add modified copies ("twins") of training phishing rows with one dot fewer.
+
+Mean accuracy over five splits:
+
+| Model | Original | Hardened |
+|---|---|---|
+| Logistic Regression | 0.842 | 0.830 |
+| Decision Tree | 0.858 | 0.856 |
+| Gradient Boosting | 0.882 | 0.871 |
+| Neural Network | 0.893 | 0.894 |
+| Random Forest | 0.897 | 0.898 |
+
+Total evasions over five splits, one dot removed (original to hardened): Logistic Regression 800 to 0; Neural Network 467 to 10; Decision Tree 71 to 18; Gradient Boosting 57 to 18; Random Forest 52 to 6.
+
+Random Forest, mean over five splits: recall 0.894 to 0.909 with hardening; false positives 113.0 to 128.0.
+
+Note: evasion counts for the tree models are small. Read them as a trend.
+
+---
+
+## Phase B step 2: attacks on real URL text (17 Dec 2026)
+
+Scripts: `s9_real_url_attack.py` (first test, seed 42), `s10_real_url_hardening.py` (seed 42), `s11_real_url_5seeds.py` (five splits). Output: `results_real_url_5seeds.csv`.
+
+Here the attack edits the actual URL string and every feature is recomputed with `extract_url_features.py`. Twins for hardening are made only from training phishing URLs; evaluation uses test phishing URLs only.
+
+Attacks:
+
+| Name | What it does | Example |
+|---|---|---|
+| merge | joins the first two host labels | `login.secure.example.com` becomes `loginsecure.example.com` |
+| hyphen | turns the first host dot into a hyphen | `login.secure.example.com` becomes `login-secure.example.com` |
+| path_dots | removes dots from the URL path | `/files/update.php` becomes `/files/updatephp` |
+
+IP-address hosts and hosts without a dot to edit are skipped, so each attack runs on a subset of the test phishing URLs.
+
+Models: `original` (no twins); `hardened_merge` (twins from merge); `hardened_mixed` (twins from merge and hyphen). `path_dots` is never used in training, so it is the held-out attack.
+
+Mean over five splits (evasion rate = attacked phishing URLs that were caught before the attack and missed after it):
+
+| Model | Accuracy | Recall | False positives | merge | hyphen | path_dots (held out) |
+|---|---|---|---|---|---|---|
+| original | 0.8979 | 0.8959 | 114.0 | 4.80% | 5.48% | 9.63% |
+| hardened_merge | 0.8951 | 0.9088 | 135.2 | 0.81% | 3.54% | 6.97% |
+| hardened_mixed | 0.8879 | 0.9170 | 161.0 | 0.66% | 0.81% | 5.27% |
+
+Spread (std over five splits): accuracy 0.003 to 0.006; evasion rates 0.003 to 0.017.
+
+Single split detail (seed 42, `s10`): original evaded 36 of 713 on merge; hardened_merge evaded 3 of 719.
+
+---
+
+## Limitations
+
+- One dataset (Kaggle phishing dataset).
+- Random Forest only in the real-URL experiments.
+- Three attacks, all aimed at dot-related features. Attacks on other features (length, keywords, digits) are untested.
+- The held-out attack is from the same family as the training attacks, so the generalisation shown is partial.
+- The URL-only model (about 0.90 accuracy) is about 7 points below the 87-feature model (0.969).
+- Evasion counts for single splits are small; use the five-split means.
+
+## How to reproduce
+
+```
+python s6_url_only_retrain.py
+python s7_train_on_own_features.py
+python s8_url_only_5models.py
+python s10_real_url_hardening.py
+python s11_real_url_5seeds.py
+```
+
+`dataset_phishing.csv` must be in the repo folder.
