@@ -109,7 +109,7 @@ Going through the repo file by file, I realised the production model cannot read
 | Phase | Work | Status |
 |---|---|---|
 | A. Extractor | 43 URL features, checked against the dataset | done |
-| B. Redo the experiment on URL-only features | Five models, five splits, then attack and hardening. The attack can now change the real address text and recompute every feature, which fixes the "narrow attack" limitation | next |
+| B. Redo the experiment on URL-only features | Five models, five splits, then attack and hardening. The attack can now change the real address text and recompute every feature, which fixes the "narrow attack" limitation | done |
 | C. Bigger dataset | Find a much larger public dataset, retrain, and test across datasets | to do |
 | D. My own dataset | Collect URLs from public feeds (text only, never visiting the sites), dedupe by domain, label, measure, retrain, write a datasheet | to do |
 | E. Deployment | Save the hardened model as one pipeline, Flask API with logging, Chrome extension, updated Docker image | to do |
