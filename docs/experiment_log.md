@@ -82,6 +82,36 @@ Single split detail (seed 42, `s10`): original evaded 36 of 713 on merge; harden
 
 ---
 
+## Phase C steps 1 and 2: a bigger dataset and a cross-dataset test (21 Dec 2026)
+
+Dataset: PhiUSIIL Phishing URL Dataset (UCI repository, dataset 967; Prasad and Chandra, 2024). 235,795 rows: 134,850 legitimate and 100,945 phishing. In the source file label 1 = legitimate and 0 = phishing; my scripts flip it so 1 = phishing. 425 duplicate URLs are dropped. The CSV is not committed (listed in `.gitignore`).
+
+Scripts: `s12_inspect_phiusiil.py`, `s13_phiusiil_profile.py`, `s14_cross_dataset.py`.
+
+URL profile:
+
+| Dataset and class | Has a path | Uses HTTPS | Mean URL length |
+|---|---|---|---|
+| PhiUSIIL legitimate | 0% | 100% | 27.2 |
+| PhiUSIIL phishing | 27.1% | 48.6% | 46.2 |
+| Kaggle legitimate | 61.3% | 44.5% | 47.4 |
+| Kaggle phishing | 80.2% | 33.3% | 74.9 |
+
+Finding: every legitimate URL in PhiUSIIL is a bare HTTPS homepage, so a model trained on it could score highly from "has a path" or "not HTTPS" alone. It is not used as a training set on its own.
+
+Cross-dataset test (`s14`): Random Forest trained on all 11,430 Kaggle URLs (43 extractor features), tested on a random 20,000 PhiUSIIL URLs.
+
+| Test set | URLs | Accuracy | Recall | False positives | False negatives |
+|---|---|---|---|---|---|
+| PhiUSIIL sample, all URLs | 20,000 | 0.8135 | 0.6268 | 542 | 3,188 |
+| PhiUSIIL sample, no-path URLs only | 17,589 | 0.8001 | 0.5149 | 542 | 2,974 |
+
+Within its own dataset the same model scores about 0.90 accuracy. The extractor processed about 31,000 URLs without errors. Possible explanation (not yet tested): 80% of Kaggle phishing URLs have paths, so the model may have learned that short, clean URLs are legitimate.
+
+Next: step 3, train on a mix of both datasets and test on held-out parts of each.
+
+---
+
 ## Limitations
 
 - One dataset (Kaggle phishing dataset).
@@ -90,6 +120,7 @@ Single split detail (seed 42, `s10`): original evaded 36 of 713 on merge; harden
 - The held-out attack is from the same family as the training attacks, so the generalisation shown is partial.
 - The URL-only model (about 0.90 accuracy) is about 7 points below the 87-feature model (0.969).
 - Evasion counts for single splits are small; use the five-split means.
+- - Main experiments use one dataset (Kaggle). PhiUSIIL has been used only as an external test, on a 20,000-URL sample, and has its own artefact (all legitimate URLs are bare HTTPS homepages).
 
 ## How to reproduce
 
@@ -99,6 +130,9 @@ python s7_train_on_own_features.py
 python s8_url_only_5models.py
 python s10_real_url_hardening.py
 python s11_real_url_5seeds.py
+python s12_inspect_phiusiil.py
+python s13_phiusiil_profile.py
+python s14_cross_dataset.py
 ```
 
 `dataset_phishing.csv` must be in the repo folder.
