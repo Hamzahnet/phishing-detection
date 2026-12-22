@@ -111,6 +111,32 @@ Within its own dataset the same model scores about 0.90 accuracy. The extractor 
 Next: step 3, train on a mix of both datasets and test on held-out parts of each.
 
 ---
+## Phase C step 3: mixed training (22 Dec 2026)
+
+Script: `s15_mixed_training.py`. Kaggle (11,430 URLs) and a random 30,000-URL PhiUSIIL sample, each split 80/20 (seed 42). Model A trained on Kaggle train only; model B on Kaggle train plus PhiUSIIL train. Random Forest, 43 extractor features.
+
+| Test set | Model | Accuracy | Recall | False positives | False negatives |
+|---|---|---|---|---|---|
+| Kaggle test | A | 0.8994 | 0.8946 | 111 | 119 |
+| Kaggle test | B | 0.8898 | 0.9327 | 176 | 76 |
+| PhiUSIIL test (all) | A | 0.7893 | 0.6249 | 313 | 951 |
+| PhiUSIIL test (all) | B | 0.9902 | 0.9779 | 3 | 56 |
+| PhiUSIIL test (no-path) | A | 0.7716 | 0.5093 | 313 | 895 |
+| PhiUSIIL test (no-path) | B | 0.9913 | 0.9764 | 3 | 43 |
+
+Share of legitimate Kaggle test URLs wrongly flagged:
+
+| Group | A | B |
+|---|---|---|
+| With path | 10.5% | 14.7% |
+| Without path | 8.1% | 16.0% |
+| HTTPS | 7.6% | 11.6% |
+| Not HTTPS | 11.3% | 18.3% |
+
+Findings: mixing raised recall on Kaggle (0.895 to 0.933) but raised false positives from 111 to 176 and lowered accuracy by about 1 point. The near-perfect PhiUSIIL score is likely explained by that dataset's artefact (all legitimate URLs are bare HTTPS homepages), so it is not evidence of better detection. False alarms rose across path, no-path, HTTPS and non-HTTPS groups alike, so neither a path shortcut nor an HTTPS shortcut explains the increase. Likely reading (untested): PhiUSIIL phishing URLs resemble Kaggle legitimate URLs in URL-text features, so catching them requires flagging more of everything.
+
+---
+
 
 ## Limitations
 
