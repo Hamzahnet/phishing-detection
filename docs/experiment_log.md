@@ -136,7 +136,32 @@ Share of legitimate Kaggle test URLs wrongly flagged:
 Findings: mixing raised recall on Kaggle (0.895 to 0.933) but raised false positives from 111 to 176 and lowered accuracy by about 1 point. The near-perfect PhiUSIIL score is likely explained by that dataset's artefact (all legitimate URLs are bare HTTPS homepages), so it is not evidence of better detection. False alarms rose across path, no-path, HTTPS and non-HTTPS groups alike, so neither a path shortcut nor an HTTPS shortcut explains the increase. Likely reading (untested): PhiUSIIL phishing URLs resemble Kaggle legitimate URLs in URL-text features, so catching them requires flagging more of everything.
 
 ---
+## Phase D step 1: own data collection (OpenPhish) and drift test
 
+**Goal:** start building my own dataset with current phishing URLs, avoiding the homepage-only problem found in PhiUSIIL.
+
+**Source and method:** the OpenPhish Community Phishing Feed (free, non-commercial, updated every 12 hours, active URLs only). The feed now redirects to a public GitHub repo (openphish/public_feed). One snapshot saved on 2026-12-24 (300 URLs, text only, never visited). Raw data is not committed to the repo, because the terms of use forbid making it available to third parties; the repo will hold scripts and a datasheet only.
+
+**s16_inspect_openphish.py (profile of the snapshot):**
+- 300 URLs, 300 unique, 260 unique hostnames.
+- 36.7% have a path, 71.7% use HTTPS.
+- Top platforms: pages.dev 147 (49%), vercel.app 22, github.io 13, workers.dev 11, blogspot.com 8 (top five = 67%).
+- The extractor ran on all 300 URLs without errors (43 features each).
+
+**s17_drift_test.py (Kaggle-trained model on modern phishing):** Random Forest trained on Kaggle (80/20, seed 42), tested on the 300 OpenPhish URLs (all phishing, so only recall can be measured).
+- Kaggle test recall: 89.5%. OpenPhish recall: 88.3%. No sign of a recall drop.
+- By group: no-path 92.6% (n=190) vs path 80.9% (n=110); pages.dev 93.2% (n=147) vs other hosts 83.7% (n=153); HTTPS 88.8% vs non-HTTPS 87.1%.
+
+**Findings:**
+- The OpenPhish sample is heavily skewed to free hosting platforms, which risks a platform shortcut if legitimate URLs come from elsewhere. Fix: cap URLs per platform and include legitimate sites on the same platforms.
+- Modern phishing has fewer paths and more HTTPS than Kaggle phishing (80.2% path, 33.3% HTTPS), but the Kaggle model still caught it at about the same rate.
+- An earlier suggestion that data drift explained the PhiUSIIL drop (s14) is not supported by this test.
+
+**Limitations:** one snapshot, 300 URLs (recall uncertain by about 2 points), phishing only so false alarms cannot be measured, and labels come from an automated feed.
+
+**Next:** collect more snapshots; build the legitimate half (Tranco domains + Common Crawl URLs, matched on path share about 37% and HTTPS about 72%, capped per platform, deduplicated by hostname); repeat s17 on the balanced dataset.
+
+---
 
 ## Limitations
 
@@ -159,6 +184,8 @@ python s11_real_url_5seeds.py
 python s12_inspect_phiusiil.py
 python s13_phiusiil_profile.py
 python s14_cross_dataset.py
+- s16: `python s16_inspect_openphish.py` (needs data/openphish_<date>.txt from the OpenPhish feed)
+- s17: `python s17_drift_test.py`
 ```
 
 `dataset_phishing.csv` must be in the repo folder.

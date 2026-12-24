@@ -143,3 +143,6 @@ Key dates: Final Progress Review (oral) w/c 22 February 2027; Final Report and a
 - Limits: one dataset, Random Forest only, and three attacks that all target dot-related features.
 
 **Next:** Phase C, a bigger dataset. Re-run the same experiment on it, and add attacks that target other features (length, digits, keywords).
+
+### 2026-12-24
+Started Phase D, building my own dataset. After finding that PhiUSIIL's legitimate URLs are all bare homepages, I decided to collect current data myself: phishing URLs from the OpenPhish community feed (a few snapshots over several days) and legitimate URLs with realistic paths from Tranco domains plus Common Crawl. The first snapshot (300 URLs) showed half the URLs sit on pages.dev, so I will cap URLs per hosting platform and include legitimate sites on the same platforms. I expected drift (more HTTPS, fewer paths than the Kaggle data) to hurt my old model, but its recall was 88.3% against 89.5% on Kaggle, so that idea was not supported. The real unknown is false alarms, which need the legitimate half.
